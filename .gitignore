@@ -1,0 +1,21 @@
+# secrets, never commit
+.env
+
+# python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# runtime data, all regenerated
+data/
+uploads/
+logs/
+*.db
+
+# os and editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

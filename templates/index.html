@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InsightIQ</title>
+<script src="https://cdn.plot.ly/plotly-2.32.0.min.js" charset="utf-8"></script>
+<style>
+:root{
+  --ink:#15222b; --ink-2:#42555f; --ink-3:#7d8d95;
+  --paper:#f4f6f3; --card:#fff; --rule:#e0e4dd; --rule-2:#c9cfc4;
+  --accent:#14675a; --accent-2:#e3efec; --signal:#a3620c; --alert:#9c3a28;
+  --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+  --sans:'Segoe UI',system-ui,-apple-system,sans-serif;
+  --shadow:0 1px 2px rgba(21,34,43,.04),0 4px 12px rgba(21,34,43,.04);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
+     font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px 100px}
+a{color:var(--accent)}
+
+header{padding:30px 0 22px;margin-bottom:28px;border-bottom:1px solid var(--rule)}
+header h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.015em}
+header h1 span{color:var(--accent)}
+header p{margin:5px 0 0;color:var(--ink-2);font-size:14px}
+
+h2{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;
+   color:var(--ink-3);margin:0 0 12px}
+
+.card{background:var(--card);border:1px solid var(--rule);border-radius:10px;
+      padding:22px;margin-bottom:18px;box-shadow:var(--shadow)}
+
+/* upload */
+.drop{border:1.5px dashed var(--rule-2);border-radius:10px;padding:44px 20px;
+      text-align:center;cursor:pointer;transition:.15s;background:var(--card)}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-2)}
+.drop strong{display:block;font-size:16px;margin-bottom:5px}
+.drop small{color:var(--ink-3)}
+
+/* ask */
+.askbar{display:flex;gap:10px}
+.askbar input{flex:1;padding:13px 16px;border:1px solid var(--rule-2);border-radius:8px;
+              font-family:var(--sans);font-size:15px;background:var(--card)}
+.askbar input:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+button{padding:13px 22px;border:0;border-radius:8px;background:var(--accent);color:#fff;
+       font-family:var(--sans);font-size:15px;font-weight:500;cursor:pointer;transition:.12s}
+button:hover{background:#0f5147}
+button:disabled{background:var(--ink-3);cursor:not-allowed}
+
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.chip{padding:6px 12px;border:1px solid var(--rule);border-radius:16px;background:var(--card);
+      font-size:13px;color:var(--ink-2);cursor:pointer;transition:.12s}
+.chip:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-2)}
+
+/* spec strip */
+.spec{display:flex;flex-wrap:wrap;border:1px solid var(--rule);border-radius:10px;
+      overflow:hidden;margin-bottom:18px;font-family:var(--mono);font-size:12.5px;
+      background:var(--card);box-shadow:var(--shadow)}
+.spec div{padding:10px 16px;border-right:1px solid var(--rule)}
+.spec div:last-child{border-right:0}
+.spec div b{display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;
+            color:var(--ink-3);font-weight:500;margin-bottom:3px}
+.spec div.lead{background:var(--accent-2);color:var(--accent)}
+
+/* kpi */
+.kpi{text-align:center;padding:26px 20px}
+.kpi b{display:block;font-family:var(--mono);font-size:44px;font-weight:500;
+       color:var(--accent);letter-spacing:-.02em;line-height:1.1}
+.kpi small{display:block;margin-top:8px;color:var(--ink-3);font-size:13px;
+           font-family:var(--mono)}
+
+/* insight */
+.ins h3{margin:0 0 14px;font-size:19px;font-weight:600;line-height:1.42;
+        letter-spacing:-.01em}
+.ins ul{margin:0 0 16px;padding-left:20px;color:var(--ink-2)}
+.ins li{margin-bottom:6px}
+.ins .story{margin:0 0 18px}
+.ins .story p{margin:0 0 11px;font-size:15px;line-height:1.68;color:var(--ink)}
+.ins .story p:last-child{margin-bottom:0}
+.panel{border-radius:8px;padding:14px 16px;margin-bottom:12px}
+.panel.problem{background:#fbf0ec;border-left:3px solid var(--alert)}
+.panel.solution{background:var(--accent-2);border-left:3px solid var(--accent)}
+.panel h4{margin:0 0 7px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;
+          font-weight:600}
+.panel.problem h4{color:var(--alert)}
+.panel.solution h4{color:var(--accent)}
+.panel p{margin:0 0 7px;font-size:14.5px;line-height:1.6;color:var(--ink)}
+.panel .sub{font-size:13px;color:var(--ink-2);margin-bottom:5px}
+.panel .sub b{color:var(--ink);font-weight:600}
+.panel ol{margin:8px 0 7px;padding-left:20px;font-size:14px;color:var(--ink-2)}
+.panel ol li{margin-bottom:5px}
+.block{display:flex;gap:12px;padding:11px 0;border-top:1px solid var(--rule)}
+.block .tag{flex:0 0 auto;padding:3px 9px;border-radius:4px;font-size:10px;
+            text-transform:uppercase;letter-spacing:.07em;font-weight:600;height:fit-content;
+            margin-top:2px}
+.block p{margin:0;color:var(--ink-2);font-size:14.5px}
+.tag.why{background:#eaf0f5;color:#2f5670}
+.tag.problem{background:#f7ebe7;color:var(--alert)}
+.tag.action{background:#faf1e2;color:var(--signal)}
+
+/* tabs */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--rule);margin-bottom:0}
+.tab{padding:9px 15px;font-size:13px;font-weight:500;cursor:pointer;color:var(--ink-3);
+     border-bottom:2px solid transparent;margin-bottom:-1px;transition:.12s}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--accent);border-bottom-color:var(--accent)}
+.pane{display:none;padding-top:16px}
+.pane.on{display:block}
+.codehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.copy{background:none;border:1px solid var(--rule-2);color:var(--ink-2);padding:5px 12px;
+      font-size:12px;border-radius:6px}
+.copy:hover{background:var(--accent-2);border-color:var(--accent);color:var(--accent)}
+pre{background:#15222b;color:#dde7e3;padding:16px 18px;border-radius:8px;overflow-x:auto;
+    font-family:var(--mono);font-size:12.8px;line-height:1.65;margin:0;
+    white-space:pre-wrap;word-break:break-word}
+.steps{margin:14px 0 0;padding-left:20px;font-size:14px;color:var(--ink-2)}
+.steps li{margin-bottom:5px}
+
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:8px 13px;border-bottom:1px solid var(--rule)}
+th{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.05em;
+   color:var(--ink-3);font-weight:500;background:#fafbf9;position:sticky;top:0}
+td.num{text-align:right;font-family:var(--mono)}
+tbody tr:hover{background:#fafbf9}
+.scroll{overflow:auto;max-height:420px;border:1px solid var(--rule);border-radius:8px}
+
+.meta{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);margin-top:12px}
+.err{background:#faece8;border:1px solid #e6c3b8;color:var(--alert);
+     padding:14px 18px;border-radius:8px;margin-bottom:20px;font-size:14px}
+.hidden{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.stat{border:1px solid var(--rule);border-radius:8px;padding:14px 16px;background:var(--card)}
+.stat b{display:block;font-size:23px;font-family:var(--mono);color:var(--accent);
+        font-weight:500}
+.stat small{color:var(--ink-3);font-size:12px}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.35);
+      border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;
+      vertical-align:-2px;margin-right:7px}
+.drop .spin{border-color:var(--rule);border-top-color:var(--accent)}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+details summary{cursor:pointer;font-size:13.5px;color:var(--ink-2);font-weight:500;padding:5px 0}
+.linkish{float:right;font-size:12px;text-transform:none;letter-spacing:0;
+         color:var(--accent);text-decoration:none;font-weight:500}
+/* dashboards */
+.bp{margin-bottom:18px}
+.bphead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;
+        margin-bottom:16px}
+.bphead h3{margin:0 0 4px;font-size:17px;font-weight:600}
+.bphead p{margin:0;color:var(--ink-2);font-size:14px}
+.bphead small{color:var(--ink-3);font-size:12px}
+.kpirow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+        gap:10px;margin-bottom:16px}
+.kpibox{border:1px solid var(--rule);border-radius:8px;padding:11px 13px;
+        background:#fafbf9}
+.kpibox b{display:block;font-size:12px;font-weight:500;color:var(--ink-3);
+           text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+.kpibox u{display:block;text-decoration:none;font-family:var(--mono);font-size:24px;
+          font-weight:500;color:var(--accent);line-height:1.15;margin-bottom:5px;
+          word-break:break-all}
+.kpibox small{color:var(--ink-3);font-size:11.5px;line-height:1.45;display:block}
+.canvas{display:grid;grid-template-columns:repeat(12,1fr);gap:7px;
+        background:var(--paper);border:1px solid var(--rule);border-radius:8px;
+        padding:9px;margin-bottom:14px}
+.vis{background:var(--card);border:1px solid var(--rule);border-radius:6px;
+     padding:10px 12px;cursor:pointer;transition:.12s;display:flex;flex-direction:column}
+.vis:hover{border-color:var(--accent)}
+.vis .plot{flex:1;min-height:0;margin-top:6px}
+.vis .mini{margin-top:6px;overflow:auto;flex:1}
+.vis .mini table{font-size:11.5px}
+.vis .mini th,.vis .mini td{padding:4px 8px}
+.vis em{display:block;font-style:normal;font-family:var(--mono);font-size:9.5px;
+        text-transform:uppercase;letter-spacing:.07em;color:var(--accent);
+        margin-bottom:3px}
+.vis span{font-size:12.5px;line-height:1.35;display:block;color:var(--ink)}
+.vis i{font-style:normal;font-size:11px;color:var(--ink-3);display:block;margin-top:4px}
+.actions{display:flex;gap:8px;align-items:center;margin-bottom:20px;flex-wrap:wrap}
+.ghost{background:var(--card);color:var(--accent);border:1px solid var(--accent);
+       padding:11px 18px;font-size:14px}
+.ghost:hover{background:var(--accent-2)}
+.hist{border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.hitem{padding:11px 15px;border-bottom:1px solid var(--rule);cursor:pointer;
+       display:flex;gap:12px;align-items:baseline;background:var(--card)}
+.hitem:last-child{border-bottom:0}
+.hitem:hover{background:var(--accent-2)}
+.hitem b{font-family:var(--mono);font-size:11px;color:var(--ink-3);flex:0 0 22px}
+.hitem span{font-size:14px;flex:1}
+.hitem i{font-style:normal;font-size:12px;color:var(--ink-3)}
+.filterbar{position:sticky;top:0;z-index:20;background:var(--accent);color:#fff;
+           border-radius:8px;padding:10px 14px;margin-bottom:14px;display:flex;
+           align-items:center;gap:10px;flex-wrap:wrap;box-shadow:var(--shadow)}
+.filterbar b{font-size:11px;text-transform:uppercase;letter-spacing:.08em;
+             font-weight:600;opacity:.85}
+.fchip{background:rgba(255,255,255,.18);border:0;color:#fff;padding:5px 11px;
+       border-radius:14px;font-size:12.5px;font-family:var(--mono);cursor:pointer}
+.fchip:hover{background:rgba(255,255,255,.32)}
+.fchip::after{content:' ✕';opacity:.7;font-family:var(--sans)}
+.fclear{margin-left:auto;background:#fff;color:var(--accent);padding:5px 13px;
+        font-size:12.5px;border-radius:6px;font-weight:600}
+.fclear:hover{background:#eef4f2}
+.slicers{font-size:13px;color:var(--ink-2);margin-bottom:8px}
+.slicers code{background:var(--accent-2);color:var(--accent);padding:2px 7px;
+              border-radius:4px;font-size:12px;margin-right:5px}
+@media(max-width:640px){.canvas{display:block}.vis{margin-bottom:7px}.wrap{padding:0 16px 60px}.kpi b{font-size:32px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Insight<span>IQ</span></h1>
+  <p>Upload a dataset, ask a question in plain language, get the query and the answer.</p>
+</header>
+
+<div id="error" class="err hidden"></div>
+
+<section id="uploadSection">
+  <div class="drop" id="drop">
+    <strong>Drop your files here, or click to browse</strong>
+    <small>CSV, Excel, TSV or JSON. Several files at once become linked tables.</small>
+  </div>
+  <input type="file" id="fileInput" multiple accept=".csv,.xlsx,.xls,.tsv,.json" hidden>
+</section>
+
+<section id="overview" class="hidden">
+  <h2>Dataset <a href="#" class="linkish" onclick="startOver();return false;">Use a different dataset</a></h2>
+  <div class="grid" id="stats"></div>
+  <details style="margin-top:14px">
+    <summary>Column dictionary</summary>
+    <div class="scroll" style="margin-top:10px"><table id="dict"></table></div>
+  </details>
+  <details id="issuesBox" class="hidden">
+    <summary>Data quality issues</summary>
+    <div class="scroll" style="margin-top:10px"><table id="issues"></table></div>
+  </details>
+</section>
+
+<section id="askSection" class="hidden" style="margin-top:30px">
+  <h2>Ask</h2>
+  <div class="askbar">
+    <input id="q" placeholder="e.g. which card category earns the most annual fees?" autocomplete="off">
+    <button id="askBtn">Ask</button>
+  </div>
+  <div class="chips" id="suggested"></div>
+</section>
+
+<section id="histSection" class="hidden" style="margin-top:30px">
+  <h2>Your questions
+    <a href="#" class="linkish" onclick="clearHistory();return false;">Clear</a>
+  </h2>
+  <div class="hist" id="history"></div>
+</section>
+
+<section id="exportSection" class="hidden" style="margin-top:30px">
+  <h2>Export</h2>
+  <div class="actions">
+    <button id="pdfBtn" onclick="downloadPdf()">Download full PDF report</button>
+    <span class="meta" style="margin:0">Dataset overview, column dictionary, quality
+      report, every question you asked with its query and chart, and all dashboard
+      blueprints.</span>
+  </div>
+</section>
+
+<section id="dashSection" class="hidden" style="margin-top:30px">
+  <h2>Dashboard blueprints
+    <a href="#" class="linkish" id="dashToggle" onclick="loadDashboards();return false;">Build them</a>
+  </h2>
+  <div id="filterbar" class="filterbar hidden"></div>
+  <div id="dashboards"></div>
+</section>
+
+<section id="result" class="hidden" style="margin-top:30px">
+  <div class="spec" id="specStrip"></div>
+
+  <div class="card"><div class="ins" id="insight"></div></div>
+
+  <div class="card" id="kpiCard"><div class="kpi" id="kpi"></div></div>
+
+  <div class="card" id="chartCard">
+    <h2>Chart</h2>
+    <div id="chart"></div>
+    <div class="meta" id="chartAlts"></div>
+  </div>
+
+  <div class="card">
+    <h2>Result</h2>
+    <div class="scroll"><table id="out"></table></div>
+    <div class="meta" id="resultMeta"></div>
+  </div>
+
+  <div class="card">
+    <h2>Code for every tool</h2>
+    <div class="tabs" id="tabs"></div>
+    <div id="panes"></div>
+  </div>
+</section>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const drop = $('drop'), fileInput = $('fileInput');
+const DROP_HTML = '<strong>Drop your files here, or click to browse</strong>'
+  + '<small>CSV, Excel, TSV or JSON. Several files at once become linked tables.</small>';
+
+function showError(m){ $('error').textContent = m; $('error').classList.remove('hidden'); }
+function clearError(){ $('error').classList.add('hidden'); }
+function esc(s){ return String(s).replace(/[&<>"]/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fmt(v){
+  if(v === null || v === undefined) return '—';
+  if(typeof v === 'number')
+    return v.toLocaleString('en-US', {maximumFractionDigits:2});
+  return esc(v);
+}
+
+/* ---------- restore session ---------- */
+window.addEventListener('DOMContentLoaded', async () => {
+  try{
+    const d = await (await fetch('/api/session')).json();
+    if(d.loaded) renderOverview(d);
+  }catch(e){}
+});
+async function startOver(){
+  await fetch('/api/reset', {method:'POST'});
+  location.reload();
+}
+
+/* ---------- upload ---------- */
+drop.onclick = () => fileInput.click();
+['dragenter','dragover'].forEach(e => drop.addEventListener(e, ev => {
+  ev.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => {
+  ev.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', ev => upload(ev.dataTransfer.files));
+fileInput.onchange = () => upload(fileInput.files);
+
+async function upload(files){
+  if(!files || !files.length) return;
+  clearError();
+  drop.innerHTML = '<strong><span class="spin"></span>Reading and profiling…</strong>';
+  const fd = new FormData();
+  for(const f of files) fd.append('files', f);
+  try{
+    const res = await fetch('/api/upload', {method:'POST', body:fd});
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.error || 'Upload failed');
+    renderOverview(data);
+  }catch(e){
+    showError(e.message);
+    drop.innerHTML = DROP_HTML;
+  }
+}
+
+/* ---------- overview ---------- */
+function renderOverview(d){
+  $('uploadSection').classList.add('hidden');
+  $('overview').classList.remove('hidden');
+  $('askSection').classList.remove('hidden');
+  $('dashSection').classList.remove('hidden');
+  $('exportSection').classList.remove('hidden');
+  refreshHistory();
+
+  const stats = $('stats'); stats.innerHTML = '';
+  for(const [name, t] of Object.entries(d.tables)){
+    stats.insertAdjacentHTML('beforeend',
+      `<div class="stat"><b>${fmt(t.rows)}</b><small>${esc(name)} · ${t.column_count} columns
+       · quality ${t.quality_score}/100</small></div>`);
+  }
+
+  const dict = $('dict');
+  dict.innerHTML = '<tr><th>Table</th><th>Column</th><th>Type</th><th>Role</th>'
+    + '<th>Missing</th><th>Distinct</th><th>Range or examples</th></tr>';
+  for(const [table, cols] of Object.entries(d.schema)){
+    for(const [col, i] of Object.entries(cols)){
+      const detail = i.top_values ? i.top_values.slice(0,3).map(esc).join(', ')
+        : (i.min !== undefined && i.min !== null ? `${fmt(i.min)} – ${fmt(i.max)}` : '');
+      dict.insertAdjacentHTML('beforeend',
+        `<tr><td>${esc(table)}</td><td><code>${esc(col)}</code></td><td>${i.dtype}</td>
+         <td>${i.role}</td><td class="num">${i.null_pct}%</td>
+         <td class="num">${fmt(i.nunique)}</td><td>${detail}</td></tr>`);
+    }
+  }
+
+  if(d.issues && d.issues.length){
+    $('issuesBox').classList.remove('hidden');
+    const t = $('issues');
+    t.innerHTML = '<tr><th>Severity</th><th>Where</th><th>Issue</th></tr>';
+    d.issues.forEach(i => t.insertAdjacentHTML('beforeend',
+      `<tr><td>${i.severity}</td><td>${esc(i.table)}${i.column ? '.' + esc(i.column) : ''}</td>
+       <td>${esc(i.issue)}</td></tr>`));
+  }
+
+  const chips = $('suggested'); chips.innerHTML = '';
+  (d.questions || []).slice(0,10).forEach(q => {
+    const c = document.createElement('span');
+    c.className = 'chip'; c.textContent = q.question;
+    c.onclick = () => { $('q').value = q.question; ask(); };
+    chips.appendChild(c);
+  });
+}
+
+/* ---------- dashboards ---------- */
+let dashLoaded = false;
+async function loadDashboards(){
+  if(dashLoaded){
+    const box = $('dashboards');
+    const hidden = box.style.display === 'none';
+    box.style.display = hidden ? 'block' : 'none';
+    $('filterbar').style.display = hidden ? '' : 'none';
+    $('dashToggle').textContent = hidden ? 'Hide' : 'Show';
+    return;
+  }
+  $('dashToggle').innerHTML = '<span class="spin" style="border-top-color:var(--accent)"></span>Building';
+  try{
+    const d = await (await fetch('/api/dashboards')).json();
+    if(d.error) throw new Error(d.error);
+    renderDashboards(d.dashboards);
+    dashLoaded = true;
+    $('dashToggle').textContent = 'Hide';
+  }catch(e){
+    showError(e.message);
+    $('dashToggle').textContent = 'Build them';
+  }
+}
+
+function renderDashboards(list, isRefresh){
+  const box = $('dashboards');
+  const keepScroll = isRefresh ? window.scrollY : null;
+  if(!isRefresh) baseDashboards = list;
+  box.innerHTML = '';
+  list.forEach(bp => {
+    const kpis = bp.kpis.map(k => {
+      const unit = k.unit || '';
+      const val = (k.value === undefined || k.value === null)
+        ? '<u style="color:var(--ink-3);font-size:15px">not available</u>'
+        : `<u>${fmt(k.value)}${esc(unit)}</u>`;
+      return `<div class="kpibox"><b>${esc(k.label || '')}</b>${val}
+              <small>${esc(k.why || '')}</small></div>`;
+    }).join('');
+
+    const visuals = bp.visuals.map((v, idx) => {
+      const g = v.grid || {row:0, col:0, w:6, h:4};
+      const height = Math.max(190, g.h * 52);
+      const style = `grid-column:${g.col + 1} / span ${g.w};height:${height}px`;
+      const slot = v.figure
+        ? `<div class="plot" id="plot-${slug(bp.name)}-${idx}"></div>`
+        : (v.rows && v.rows.length ? `<div class="mini">${miniTable(v)}</div>`
+                                   : `<i>${esc(v.why || '')}</i>`);
+      return `<div class="vis" style="${style}" data-bp="${esc(bp.name)}" data-i="${idx}">
+                <em>${esc(v.type)}</em><span>${esc(v.title)}</span>${slot}</div>`;
+    }).join('');
+
+    const hint = '<div class="meta">Click any bar, slice or point to filter every '
+      + 'tile on every page. Double click a tile to see its query.</div>';
+    const slicers = bp.slicers && bp.slicers.length
+      ? `<div class="slicers">Slicers: ${bp.slicers.map(s => `<code>${esc(s)}</code>`).join('')}</div>`
+      : '';
+
+    const notes = (bp.notes || []).length
+      ? `<div class="meta">${bp.notes.map(esc).join('<br>')}</div>` : '';
+
+    box.insertAdjacentHTML('beforeend', `<div class="card bp">
+        <div class="bphead">
+          <div><h3>${esc(bp.name)}</h3><p>${esc(bp.answers)}</p></div>
+          <small>${esc(bp.audience)}</small>
+        </div>
+        <div class="kpirow">${kpis}</div>
+        <div class="canvas">${visuals}</div>
+        ${hint}${slicers}${notes}
+      </div>`);
+  });
+
+  // draw the real charts once the cells exist in the DOM
+  list.forEach(bp => bp.visuals.forEach((v, idx) => {
+    if(!v.figure) return;
+    const el = document.getElementById(`plot-${slug(bp.name)}-${idx}`);
+    if(!el) return;
+    const layout = Object.assign({}, v.figure.layout, {
+      margin:{t:6, r:10, b:34, l:48}, showlegend:false, height:null,
+      font:{family:'Segoe UI, system-ui, sans-serif', size:10}
+    });
+    Plotly.newPlot(el, v.figure.data, layout,
+                   {responsive:true, displayModeBar:false});
+    el.on('plotly_click', ev => {
+      if(!ev.points || !ev.points.length) return;
+      toggleFilters(filterFromClick(v, ev.points[0]));
+    });
+  }));
+
+  if(keepScroll !== null) window.scrollTo({top: keepScroll});
+
+  box.querySelectorAll('.vis').forEach(el => {
+    el.ondblclick = () => {
+      const bp = list.find(b => b.name === el.dataset.bp);
+      const v = bp.visuals[+el.dataset.i];
+      if(!v.sql){ showError('This tile is built from the profile, not a query.'); return; }
+      showTile(v);
+    };
+  });
+}
+
+function slug(s){ return String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-'); }
+
+/* ---------- history and export ---------- */
+async function refreshHistory(){
+  try{
+    const d = await (await fetch('/api/history')).json();
+    const list = d.history || [];
+    if(!list.length){ $('histSection').classList.add('hidden'); return; }
+    $('histSection').classList.remove('hidden');
+    $('history').innerHTML = list.map((h, i) =>
+      `<div class="hitem" data-q="${esc(h.question)}"><b>${i + 1}</b>
+        <span>${esc(h.question)}<br><i>${esc(h.headline || h.summary || '')}</i></span>
+       </div>`).join('');
+    $('history').querySelectorAll('.hitem').forEach(el => {
+      el.onclick = () => { $('q').value = el.dataset.q; ask(); };
+    });
+  }catch(e){}
+}
+
+async function clearHistory(){
+  await fetch('/api/history', {method:'DELETE'});
+  $('histSection').classList.add('hidden');
+  $('history').innerHTML = '';
+}
+
+async function downloadPdf(){
+  const btn = $('pdfBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>Building the report';
+  try{
+    const res = await fetch('/api/report.pdf');
+    if(!res.ok){
+      const d = await res.json().catch(() => ({}));
+      throw new Error(d.error || 'Could not build the report');
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `insightiq-report-${new Date().toISOString().slice(0,10)}.pdf`;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }catch(e){ showError(e.message); }
+  finally{ btn.disabled = false; btn.textContent = 'Download full PDF report'; }
+}
+
+/* ---------- cross filtering ---------- */
+let activeFilters = [];
+let baseDashboards = null;
+
+// keep the original value type: '0' and 0 are different to SQLite
+function rawValue(v, alias, label){
+  const row = (v.rows || []).find(r => String(r[alias]) === String(label));
+  return row ? row[alias] : label;
+}
+
+function filterFromClick(v, pt){
+  const spec = v.spec || {};
+  const dims = spec.dimensions || [];
+  const out = [];
+  const kind = (v.figure && v.figure.data[0] && v.figure.data[0].type) || '';
+
+  // a click on a time bucket filters the underlying date column by prefix
+  if(spec.time_grain && spec.date_col){
+    const bucket = pt.label !== undefined ? pt.label : pt.x;
+    if(['day','month','year'].includes(spec.time_grain) && bucket != null)
+      out.push({col: spec.date_col, op:'starts_with', val: String(bucket)});
+    if(dims.length && pt.data && pt.data.name)
+      out.push({col: dims[0].col, op:'=', val: rawValue(v, dims[0].alias, pt.data.name)});
+    return out;
+  }
+
+  if(!dims.length) return out;
+
+  if(kind === 'heatmap'){
+    // the builder puts dimension one on y and dimension two on x
+    if(pt.y != null) out.push({col: dims[0].col, op:'=', val: rawValue(v, dims[0].alias, pt.y)});
+    if(dims[1] && pt.x != null)
+      out.push({col: dims[1].col, op:'=', val: rawValue(v, dims[1].alias, pt.x)});
+    return out;
+  }
+
+  const horizontal = pt.data && pt.data.orientation === 'h';
+  const label = pt.label !== undefined ? pt.label : (horizontal ? pt.y : pt.x);
+  if(label != null)
+    out.push({col: dims[0].col, op:'=', val: rawValue(v, dims[0].alias, label)});
+
+  // grouped bars carry the second dimension in the trace name
+  if(dims[1] && pt.data && pt.data.name && kind === 'bar')
+    out.push({col: dims[1].col, op:'=', val: rawValue(v, dims[1].alias, pt.data.name)});
+
+  return out;
+}
+
+function sameFilter(a, b){
+  return a.col === b.col && a.op === b.op && String(a.val) === String(b.val);
+}
+
+function toggleFilters(incoming){
+  if(!incoming || !incoming.length) return;
+  incoming.forEach(f => {
+    const at = activeFilters.findIndex(x => sameFilter(x, f));
+    if(at >= 0) activeFilters.splice(at, 1);          // click again to remove
+    else{
+      const sameCol = activeFilters.findIndex(x => x.col === f.col);
+      if(sameCol >= 0) activeFilters.splice(sameCol, 1, f);  // one value per column
+      else activeFilters.push(f);
+    }
+  });
+  applyFilters();
+}
+
+function clearFilters(){ activeFilters = []; applyFilters(); }
+
+async function applyFilters(){
+  renderFilterBar(true);
+  try{
+    const res = await fetch('/api/dashboards/filter', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({filters: activeFilters})});
+    const d = await res.json();
+    if(!res.ok) throw new Error(d.error || 'Filter failed');
+    renderDashboards(d.dashboards, true);
+  }catch(e){ showError(e.message); }
+  renderFilterBar(false);
+}
+
+function renderFilterBar(busy){
+  const bar = $('filterbar');
+  if(!activeFilters.length){ bar.classList.add('hidden'); return; }
+  bar.classList.remove('hidden');
+  const chips = activeFilters.map((f, i) => {
+    const op = f.op === 'starts_with' ? 'in' : 'is';
+    return `<button class="fchip" data-i="${i}">${esc(f.col)} ${op} ${esc(f.val)}</button>`;
+  }).join('');
+  bar.innerHTML = `<b>${busy ? 'Applying' : 'Filtered by'}</b>${chips}
+                   <button class="fclear" onclick="clearFilters()">Clear all</button>`;
+  bar.querySelectorAll('.fchip').forEach(btn => {
+    btn.onclick = () => { activeFilters.splice(+btn.dataset.i, 1); applyFilters(); };
+  });
+}
+
+function miniTable(v){
+  const cols = (v.columns || []).slice(0, 4);
+  if(!cols.length) return '';
+  let h = '<table><tr>' + cols.map(c => `<th>${esc(c)}</th>`).join('') + '</tr>';
+  (v.rows || []).slice(0, 12).forEach(r => {
+    h += '<tr>' + cols.map(c =>
+      `<td class="${typeof r[c]==='number'?'num':''}">${fmt(r[c])}</td>`).join('') + '</tr>';
+  });
+  return h + '</table>';
+}
+
+function showTile(v){
+  $('result').classList.remove('hidden');
+  $('specStrip').innerHTML = `<div class="lead"><b>tile</b>${esc(v.title)}</div>
+    <div><b>chart</b>${esc(v.type)}</div>
+    <div><b>fields</b>${esc((v.axis||[]).concat(v.values||[]).join(', '))}</div>`;
+  $('insight').innerHTML = `<h3>${esc(v.title)}</h3><p style="color:var(--ink-2)">${esc(v.why||'')}</p>`;
+  $('kpiCard').classList.add('hidden');
+  if(v.figure){
+    $('chartCard').classList.remove('hidden');
+    Plotly.newPlot('chart', v.figure.data, v.figure.layout,
+                   {responsive:true, displayModeBar:false});
+    $('chartAlts').textContent = '';
+  }else{
+    $('chartCard').classList.add('hidden');
+  }
+  renderTable({columns: v.columns || [], rows: v.rows || [],
+               row_count: v.row_count || (v.rows||[]).length,
+               elapsed_ms: 0, chart_type: v.type, attempts: 1});
+  renderCode({sql: v.sql, notes: [], formats: {dax: {code: v.dax || '', steps: [], notes: []}}});
+  $('result').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+/* ---------- ask ---------- */
+$('askBtn').onclick = ask;
+$('q').addEventListener('keydown', e => { if(e.key === 'Enter') ask(); });
+
+async function ask(){
+  const question = $('q').value.trim();
+  if(!question) return;
+  clearError();
+  $('askBtn').disabled = true;
+  $('askBtn').innerHTML = '<span class="spin"></span>Thinking';
+  try{
+    const res = await fetch('/api/ask', {method:'POST',
+      headers:{'Content-Type':'application/json'}, body: JSON.stringify({question})});
+    const d = await res.json();
+    if(!res.ok) throw new Error(d.error || 'Something went wrong');
+    render(d);
+    refreshHistory();
+  }catch(e){ showError(e.message); }
+  finally{ $('askBtn').disabled = false; $('askBtn').textContent = 'Ask'; }
+}
+
+/* ---------- render ---------- */
+function render(d){
+  $('result').classList.remove('hidden');
+  renderSpec(d.spec);
+  renderInsight(d);
+  renderKpi(d);
+  renderChart(d);
+  renderTable(d);
+  renderCode(d);
+  $('result').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function renderSpec(s){
+  const cell = (l, v, lead) => `<div class="${lead?'lead':''}"><b>${l}</b>${esc(v)}</div>`;
+  let h = cell('intent', s.intent, true) + cell('table', s.table);
+  if(s.measures.length)   h += cell('measure', s.measures.map(m=>`${m.agg}(${m.col})`).join(', '));
+  if(s.dimensions.length) h += cell('grouped by', s.dimensions.map(x=>x.col).join(', '));
+  if(s.time_grain)        h += cell('per', s.time_grain);
+  if(s.filters.length)    h += cell('filter', s.filters.map(f=>`${f.col} ${f.op} ${f.val}`).join(', '));
+  if(s.limit)             h += cell('limit', s.limit);
+  $('specStrip').innerHTML = h;
+}
+
+function renderInsight(d){
+  const i = d.insight || {};
+  let h = `<h3>${esc(i.headline || '')}</h3>`;
+
+  if(i.narrative){
+    h += '<div class="story">' + i.narrative.split(/\n\s*\n/)
+      .filter(p => p.trim()).map(p => `<p>${esc(p.trim())}</p>`).join('') + '</div>';
+  }
+
+  if(i.findings && i.findings.length)
+    h += '<ul>' + i.findings.map(f => `<li>${esc(f)}</li>`).join('') + '</ul>';
+
+  if(i.why)
+    h += `<div class="block"><span class="tag why">Why</span><p>${esc(i.why)}</p></div>`;
+
+  const p = i.problem;
+  if(p){
+    h += '<div class="panel problem"><h4>The problem</h4>';
+    if(p.summary)  h += `<p>${esc(p.summary)}</p>`;
+    if(p.evidence) h += `<div class="sub"><b>Evidence:</b> ${esc(p.evidence)}</div>`;
+    if(p.impact)   h += `<div class="sub"><b>Impact:</b> ${esc(p.impact)}</div>`;
+    h += '</div>';
+  }
+
+  const sol = i.solution;
+  if(sol){
+    h += '<div class="panel solution"><h4>What to do about it</h4>';
+    if(sol.summary) h += `<p>${esc(sol.summary)}</p>`;
+    if(sol.steps && sol.steps.length)
+      h += '<ol>' + sol.steps.map(x => `<li>${esc(x)}</li>`).join('') + '</ol>';
+    if(sol.expected_outcome)
+      h += `<div class="sub"><b>Expected outcome:</b> ${esc(sol.expected_outcome)}</div>`;
+    h += '</div>';
+  }
+
+  if(i.caveats && i.caveats.length)
+    h += `<div class="meta">${i.caveats.map(esc).join(' · ')}</div>`;
+  if(d.assumption) h += `<div class="meta">Assumption: ${esc(d.assumption)}</div>`;
+  $('insight').innerHTML = h;
+}
+
+function renderKpi(d){
+  if(d.chart_type === 'kpi' && d.rows.length === 1){
+    const key = d.columns[0];
+    $('kpiCard').classList.remove('hidden');
+    $('kpi').innerHTML = `<b>${fmt(d.rows[0][key])}</b><small>${esc(key)}</small>`;
+  }else{
+    $('kpiCard').classList.add('hidden');
+  }
+}
+
+function renderChart(d){
+  if(d.figure){
+    $('chartCard').classList.remove('hidden');
+    Plotly.newPlot('chart', d.figure.data, d.figure.layout,
+                   {responsive:true, displayModeBar:false});
+    $('chartAlts').textContent = (d.alternative_charts || [])
+      .map(a => `${a.type}: ${a.why}`).join('   ·   ');
+  }else{
+    $('chartCard').classList.add('hidden');
+  }
+}
+
+function renderTable(d){
+  const t = $('out');
+  t.innerHTML = '<tr>' + d.columns.map(c => `<th>${esc(c)}</th>`).join('') + '</tr>';
+  d.rows.slice(0,300).forEach(r => t.insertAdjacentHTML('beforeend', '<tr>' +
+    d.columns.map(c => `<td class="${typeof r[c]==='number'?'num':''}">${fmt(r[c])}</td>`)
+      .join('') + '</tr>'));
+  $('resultMeta').textContent = `${d.row_count} rows · ${d.elapsed_ms} ms · chart: ${d.chart_type}`
+    + (d.truncated ? ' · truncated' : '')
+    + (d.attempts > 1 ? ` · ${d.attempts} query attempts` : '');
+}
+
+const TAB_LABELS = {sql:'SQL', python:'Python', dax:'Power BI DAX',
+                    excel:'Excel', tableau:'Tableau'};
+
+function renderCode(d){
+  const items = {sql: {code: d.sql, notes: d.notes || [], steps: []}};
+  Object.assign(items, d.formats || {});
+
+  const tabs = $('tabs'), panes = $('panes');
+  tabs.innerHTML = ''; panes.innerHTML = '';
+
+  Object.keys(TAB_LABELS).forEach((key, idx) => {
+    const item = items[key];
+    if(!item) return;
+
+    const tab = document.createElement('div');
+    tab.className = 'tab' + (idx === 0 ? ' on' : '');
+    tab.textContent = TAB_LABELS[key];
+    tab.onclick = () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+      document.querySelectorAll('.pane').forEach(p => p.classList.remove('on'));
+      tab.classList.add('on');
+      $('pane-' + key).classList.add('on');
+    };
+    tabs.appendChild(tab);
+
+    const pane = document.createElement('div');
+    pane.className = 'pane' + (idx === 0 ? ' on' : '');
+    pane.id = 'pane-' + key;
+
+    let h = `<div class="codehead"><span class="meta" style="margin:0">${TAB_LABELS[key]}</span>
+             <button class="copy" data-key="${key}">Copy</button></div>
+             <pre id="code-${key}">${esc(item.code || '')}</pre>`;
+    if(item.steps && item.steps.length)
+      h += '<ol class="steps">' + item.steps.map(s => `<li>${esc(s)}</li>`).join('') + '</ol>';
+    if(item.notes && item.notes.length)
+      h += `<div class="meta">${item.notes.map(esc).join(' ')}</div>`;
+    pane.innerHTML = h;
+    panes.appendChild(pane);
+  });
+
+  panes.querySelectorAll('.copy').forEach(btn => {
+    btn.onclick = async () => {
+      await navigator.clipboard.writeText($('code-' + btn.dataset.key).textContent);
+      btn.textContent = 'Copied';
+      setTimeout(() => btn.textContent = 'Copy', 1400);
+    };
+  });
+}
+</script>
+</body>
+</html>
