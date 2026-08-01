@@ -17,7 +17,7 @@ notepad .env          # paste your GROQ_API_KEY
 python app.py
 ```
 
-Open http://127.0.0.1:5000
+Open [http://127.0.0.1:5000](https://insightiq-wkck.onrender.com/)
 
 Without a Groq key the app still boots, profiles files and generates suggested
 questions. Only `/api/ask` needs the model.
